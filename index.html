@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bahon Duty Roster Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        
+        .glass-header {
+            background: rgba(30, 58, 138, 0.95);
+            backdrop-filter: blur(8px);
+        }
+
+        /* Shift Selector Animation */
+        .modal-enter {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+        .modal-enter-active {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 200ms, transform 200ms;
+        }
+        .modal-exit {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .modal-exit-active {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 200ms, transform 200ms;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-24 selection:bg-blue-200">
+
+    <!-- Header -->
+    <header class="glass-header text-white sticky top-0 z-40 shadow-lg">
+        <div class="max-w-md mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white/10 p-2 rounded-lg backdrop-blur-sm">
+                    <i class="fa-solid fa-tower-cell text-blue-300 text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold leading-tight">Bahon Roster</h1>
+                    <p class="text-xs text-blue-200">Mirpur Zone • Manager</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <button onclick="window.app.toggleTechManager()" class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border border-blue-500 shadow-md active:scale-95">
+                    <i class="fa-solid fa-users-gear mr-1"></i> Team
+                </button>
+            </div>
+        </div>
+        
+        <!-- Technician Manager (Hidden by default) -->
+        <div id="tech-manager" class="hidden bg-slate-800 border-t border-slate-700 p-4 absolute w-full shadow-2xl z-50 transition-all">
+            
+            <!-- Tech List Section -->
+            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Manage Technicians</h3>
+            <div id="tech-list" class="space-y-2 mb-3">
+                <!-- Techs injected here -->
+            </div>
+            <div class="flex gap-2 mb-6">
+                <input type="text" id="new-tech-name" placeholder="Enter Name" class="flex-1 bg-slate-700 border-none rounded px-3 py-2 text-sm text-white focus:ring-2 focus:ring-blue-500 outline-none placeholder-slate-400">
+                <button onclick="window.app.addTechnician()" class="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded text-sm font-bold active:scale-95 transition-transform">Add</button>
+            </div>
+
+            <!-- Data Management Section -->
+            <div class="border-t border-slate-700 pt-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Backup & Restore (Text Mode)</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="window.app.showExportModal()" class="flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-white py-2 rounded text-xs font-bold transition-colors">
+                        <i class="fa-solid fa-copy text-blue-400"></i> Get Backup Code
+                    </button>
+                    <button onclick="window.app.showImportModal()" class="flex items-center justify-center gap-2 bg-slate-700 hover:bg-slate-600 text-white py-2 rounded text-xs font-bold transition-colors">
+                        <i class="fa-solid fa-paste text-orange-400"></i> Enter Backup Code
+                    </button>
+                </div>
+                
+                <div class="mt-4 flex justify-end">
+                    <button onclick="window.app.resetData()" class="text-xs text-red-400 hover:text-red-300 font-bold px-2 py-1 rounded hover:bg-red-400/10 flex items-center gap-1">
+                        <i class="fa-solid fa-trash-can"></i> Clear All Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto px-3 py-4 space-y-5">
+
+        <!-- Stats Overview -->
+        <section id="stats-container" class="space-y-3">
+            <!-- Stats injected via JS -->
+        </section>
+
+        <!-- Legend -->
+        <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 text-[10px] font-medium flex flex-wrap justify-center gap-3 select-none">
+            <div class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-green-600"></span><span>Regular</span></div>
+            <div class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-200"></span><span>Morning</span></div>
+            <div class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-200"></span><span>Evening</span></div>
+            <div class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-slate-900"></span><span>Night</span></div>
+            <div class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-red-600"></span><span>Leave</span></div>
+        </div>
+
+        <!-- Daily Roster List -->
+        <section class="space-y-2">
+            <div class="flex justify-between items-end px-1">
+                <h2 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Schedule (Day 1-31)</h2>
+                <div id="current-date-display" class="text-xs font-mono text-blue-600 font-bold"></div>
+            </div>
+            <div id="roster-list" class="space-y-2 pb-10">
+                <!-- Roster items injected here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Shift Selection Modal -->
+    <div id="shift-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center backdrop-blur-sm transition-opacity" onclick="window.app.closeModal(event, 'shift-modal')">
+        <div class="bg-white rounded-2xl w-11/12 max-w-sm p-5 shadow-2xl transform transition-all scale-100" onclick="event.stopPropagation()">
+            <div class="text-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800">Select Shift</h3>
+                <p id="modal-context" class="text-xs text-slate-500">For Technician on Day X</p>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="window.app.selectShift('R')" class="p-3 rounded-xl bg-green-600 text-white font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-transform"><i class="fa-solid fa-briefcase"></i> Regular</button>
+                <button onclick="window.app.selectShift('M')" class="p-3 rounded-xl bg-amber-100 text-amber-900 border border-amber-200 font-bold flex items-center justify-center gap-2 hover:bg-amber-200 active:scale-95 transition-transform"><i class="fa-solid fa-sun"></i> Morning</button>
+                <button onclick="window.app.selectShift('E')" class="p-3 rounded-xl bg-rose-100 text-rose-900 border border-rose-200 font-bold flex items-center justify-center gap-2 hover:bg-rose-200 active:scale-95 transition-transform"><i class="fa-solid fa-cloud-sun"></i> Evening</button>
+                <button onclick="window.app.selectShift('N')" class="p-3 rounded-xl bg-slate-900 text-white font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-transform"><i class="fa-solid fa-moon"></i> Night</button>
+                <button onclick="window.app.selectShift('L')" class="p-3 rounded-xl bg-red-600 text-white font-bold flex items-center justify-center gap-2 hover:opacity-90 active:scale-95 transition-transform"><i class="fa-solid fa-house-medical"></i> Leave</button>
+                <button onclick="window.app.selectShift('')" class="p-3 rounded-xl bg-slate-100 text-slate-500 font-bold flex items-center justify-center gap-2 hover:bg-slate-200 active:scale-95 transition-transform"><i class="fa-solid fa-eraser"></i> Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Import/Export Modal -->
+    <div id="data-modal" class="fixed inset-0 bg-black/80 z-[60] hidden flex items-center justify-center backdrop-blur-sm transition-opacity" onclick="window.app.closeModal(event, 'data-modal')">
+        <div class="bg-white rounded-xl w-11/12 max-w-sm p-4 shadow-2xl" onclick="event.stopPropagation()">
+            <h3 id="data-modal-title" class="text-lg font-bold text-slate-800 mb-2">Backup Code</h3>
+            <p id="data-modal-desc" class="text-xs text-slate-500 mb-3">Copy this code to save, or paste a code to restore.</p>
+            
+            <textarea id="data-area" class="w-full h-32 bg-slate-100 border border-slate-300 rounded-lg p-3 text-xs font-mono text-slate-700 focus:ring-2 focus:ring-blue-500 outline-none mb-3 resize-none" spellcheck="false"></textarea>
+            
+            <div class="flex gap-2">
+                <button onclick="window.app.closeModal(null, 'data-modal')" class="flex-1 py-2 rounded-lg bg-slate-200 text-slate-700 font-bold text-sm">Cancel</button>
+                <button id="data-action-btn" class="flex-1 py-2 rounded-lg bg-blue-600 text-white font-bold text-sm shadow-lg shadow-blue-500/30">Action</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scroll to Today FAB -->
+    <div class="fixed bottom-6 right-6 z-30">
+        <button onclick="window.app.scrollToToday()" class="bg-blue-600 hover:bg-blue-700 text-white w-14 h-14 rounded-full shadow-lg shadow-blue-600/30 flex items-center justify-center transition-transform active:scale-90">
+            <i class="fa-solid fa-calendar-day text-xl"></i>
+        </button>
+    </div>
+
+    <script>
+        (function() {
+            // --- CONFIGURATION ---
+            const SHIFT_TYPES = {
+                'R': { label: 'R', fullLabel: 'Regular', color: 'bg-green-600 text-white border-green-700', icon: 'fa-briefcase' },
+                'M': { label: 'M', fullLabel: 'Morning', color: 'bg-amber-100 text-amber-900 border-amber-200', icon: 'fa-sun' },
+                'E': { label: 'E', fullLabel: 'Evening', color: 'bg-rose-100 text-rose-900 border-rose-200', icon: 'fa-cloud-sun' },
+                'N': { label: 'N', fullLabel: 'Night',   color: 'bg-slate-900 text-white border-slate-950', icon: 'fa-moon' },
+                'L': { label: 'L', fullLabel: 'Leave',   color: 'bg-red-600 text-white border-red-700', icon: 'fa-house-medical' },
+                '':  { label: '-', fullLabel: 'Empty',   color: 'bg-slate-100 text-slate-300 border-dashed border-slate-300', icon: 'fa-plus' }
+            };
+
+            const STORAGE_KEY = 'bahon_roster_data_v3';
+            
+            let appState = {
+                technicians: [
+                    { id: 'tech_1', name: 'Shahjalal' },
+                    { id: 'tech_2', name: 'G. Kibria' }
+                ],
+                schedule: {} 
+            };
+
+            let currentEditContext = { day: null, techId: null };
+
+            // --- APP FUNCTIONS ---
+
+            const app = {
+                init: function() {
+                    this.loadData();
+                    this.render();
+                    this.setupClock();
+                    setTimeout(() => this.scrollToToday(), 500);
+                },
+
+                loadData: function() {
+                    try {
+                        const stored = localStorage.getItem(STORAGE_KEY);
+                        if (stored) {
+                            appState = JSON.parse(stored);
+                        }
+                    } catch (e) {
+                        console.warn("Storage not available, using default empty state");
+                    }
+                },
+
+                saveData: function() {
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                    } catch (e) {
+                        console.warn("Could not save to storage");
+                    }
+                    this.render();
+                },
+
+                resetData: function() {
+                    if(confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+                        appState = { technicians: [], schedule: {} };
+                        this.saveData();
+                        this.toggleTechManager();
+                    }
+                },
+
+                // --- DATA IMPORT/EXPORT (TEXT BASED) ---
+
+                showExportModal: function() {
+                    const json = JSON.stringify(appState);
+                    const modal = document.getElementById('data-modal');
+                    const area = document.getElementById('data-area');
+                    const btn = document.getElementById('data-action-btn');
+                    
+                    document.getElementById('data-modal-title').textContent = "Get Backup Code";
+                    document.getElementById('data-modal-desc').textContent = "Copy ALL the text below and save it somewhere safe.";
+                    
+                    area.value = json;
+                    area.readOnly = true;
+                    
+                    btn.textContent = "Copy to Clipboard";
+                    btn.onclick = function() {
+                        area.select();
+                        document.execCommand('copy'); // Legacy support for webviews
+                        try {
+                            navigator.clipboard.writeText(area.value);
+                        } catch(e) {}
+                        
+                        btn.textContent = "Copied!";
+                        setTimeout(() => { 
+                            btn.textContent = "Copy to Clipboard";
+                            window.app.closeModal(null, 'data-modal');
+                        }, 1000);
+                    };
+                    
+                    modal.classList.remove('hidden');
+                },
+
+                showImportModal: function() {
+                    const modal = document.getElementById('data-modal');
+                    const area = document.getElementById('data-area');
+                    const btn = document.getElementById('data-action-btn');
+                    
+                    document.getElementById('data-modal-title').textContent = "Restore Data";
+                    document.getElementById('data-modal-desc').textContent = "Paste your backup code below to restore everything.";
+                    
+                    area.value = "";
+                    area.readOnly = false;
+                    area.placeholder = 'Paste code here...';
+                    
+                    btn.textContent = "Restore Now";
+                    btn.onclick = function() {
+                        try {
+                            const val = area.value.trim();
+                            if(!val) return;
+                            
+                            const data = JSON.parse(val);
+                            
+                            // Basic validation
+                            if(data.technicians && data.schedule) {
+                                appState = data;
+                                app.saveData();
+                                alert('Data restored successfully!');
+                                window.app.closeModal(null, 'data-modal');
+                                window.app.toggleTechManager(); // Close menu
+                            } else {
+                                alert('Invalid code format.');
+                            }
+                        } catch(e) {
+                            alert('Invalid code. Please ensure you copied the entire text.');
+                        }
+                    };
+                    
+                    modal.classList.remove('hidden');
+                },
+
+                // --- RENDER LOGIC ---
+
+                render: function() {
+                    this.renderTechManager();
+                    this.renderStats();
+                    this.renderRoster();
+                },
+
+                renderTechManager: function() {
+                    const list = document.getElementById('tech-list');
+                    if (appState.technicians.length === 0) {
+                        list.innerHTML = `<div class="text-slate-500 text-xs text-center italic p-2">No technicians added yet.</div>`;
+                    } else {
+                        list.innerHTML = appState.technicians.map(tech => `
+                            <div class="flex items-center justify-between bg-slate-700/50 p-2 rounded">
+                                <span class="text-sm font-medium text-slate-200">${tech.name}</span>
+                                <button onclick="window.app.removeTechnician('${tech.id}')" class="text-red-400 hover:text-red-300 px-2 transition-colors">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        `).join('');
+                    }
+                },
+
+                renderStats: function() {
+                    const container = document.getElementById('stats-container');
+                    
+                    if (appState.technicians.length === 0) {
+                        container.innerHTML = `<div class="bg-white p-4 rounded-xl text-center text-slate-400 text-sm border border-slate-200">Add technicians via the Team menu to see stats.</div>`;
+                        return;
+                    }
+
+                    let html = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">`;
+                    
+                    appState.technicians.forEach(tech => {
+                        const counts = { R:0, M:0, E:0, N:0, L:0, Total:0 };
+                        for (let d = 1; d <= 31; d++) {
+                            const shift = appState.schedule[`${d}_${tech.id}`];
+                            if (shift && counts.hasOwnProperty(shift)) {
+                                counts[shift]++;
+                                if (shift !== 'L') counts.Total++;
+                            }
+                        }
+
+                        html += `
+                            <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h3 class="font-bold text-slate-800 truncate">${tech.name}</h3>
+                                    <span class="text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-bold">Total: ${counts.Total}</span>
+                                </div>
+                                <div class="grid grid-cols-5 gap-1 text-[10px] font-bold text-center">
+                                    <div><div class="bg-green-600 text-white rounded py-0.5 mb-0.5">${counts.R}</div><span class="text-slate-400">R</span></div>
+                                    <div><div class="bg-amber-100 text-amber-900 rounded py-0.5 mb-0.5">${counts.M}</div><span class="text-slate-400">M</span></div>
+                                    <div><div class="bg-rose-100 text-rose-900 rounded py-0.5 mb-0.5">${counts.E}</div><span class="text-slate-400">E</span></div>
+                                    <div><div class="bg-slate-900 text-white rounded py-0.5 mb-0.5">${counts.N}</div><span class="text-slate-400">N</span></div>
+                                    <div><div class="bg-red-600 text-white rounded py-0.5 mb-0.5">${counts.L}</div><span class="text-slate-400">L</span></div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                    container.innerHTML = html;
+                },
+
+                renderRoster: function() {
+                    const list = document.getElementById('roster-list');
+                    const today = new Date().getDate();
+
+                    if (appState.technicians.length === 0) {
+                        list.innerHTML = `
+                            <div class="text-center py-10 opacity-50">
+                                <i class="fa-solid fa-users-slash text-4xl mb-3 text-slate-300"></i>
+                                <p class="text-sm">No technicians found.</p>
+                                <button onclick="window.app.toggleTechManager()" class="mt-2 text-blue-600 font-bold text-sm underline">Add Team Member</button>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    let html = '';
+                    const techCount = appState.technicians.length;
+                    const gridStyle = `grid-template-columns: repeat(${techCount}, minmax(0, 1fr));`;
+
+                    for (let day = 1; day <= 31; day++) {
+                        const isToday = day === today;
+                        const activeClass = isToday ? 'ring-2 ring-blue-500 bg-blue-50 shadow-md transform scale-[1.01]' : 'bg-white hover:bg-slate-50';
+                        const dayBadge = isToday ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500';
+
+                        html += `
+                            <div id="day-${day}" class="${activeClass} rounded-xl p-3 border border-slate-200 transition-all duration-300">
+                                <div class="flex items-center gap-3">
+                                    <!-- Date -->
+                                    <div class="flex flex-col items-center min-w-[2.5rem]">
+                                        <span class="text-[9px] uppercase font-bold text-slate-400 mb-0.5">Day</span>
+                                        <div class="${dayBadge} w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shadow-sm">
+                                            ${day}
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Tech Grid -->
+                                    <div class="flex-1 grid gap-2" style="${gridStyle}">
+                                        ${appState.technicians.map(tech => {
+                                            const shiftCode = appState.schedule[`${day}_${tech.id}`] || '';
+                                            const shift = SHIFT_TYPES[shiftCode];
+                                            const shortName = tech.name;
+                                            
+                                            return `
+                                                <div onclick="window.app.openShiftModal(${day}, '${tech.id}')" 
+                                                     class="cursor-pointer group relative overflow-hidden rounded-lg border ${shift.color.includes('border') ? '' : 'border-transparent'} ${shift.color} p-2 flex flex-col items-center justify-center min-h-[3.5rem] shadow-sm active:scale-95 transition-transform">
+                                                    
+                                                    <span class="text-[10px] font-bold opacity-80 uppercase tracking-tighter mb-0.5 leading-none w-full text-center truncate px-1">${shortName}</span>
+                                                    <div class="flex items-center gap-1.5">
+                                                        <i class="fa-solid ${shift.icon} text-xs"></i>
+                                                        <span class="font-bold text-lg leading-none">${shift.label}</span>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    list.innerHTML = html;
+                },
+
+                toggleTechManager: function() {
+                    const el = document.getElementById('tech-manager');
+                    el.classList.toggle('hidden');
+                },
+
+                addTechnician: function() {
+                    const input = document.getElementById('new-tech-name');
+                    const name = input.value.trim();
+                    if (name) {
+                        const newId = 'tech_' + Date.now();
+                        appState.technicians.push({ id: newId, name: name });
+                        input.value = '';
+                        this.saveData();
+                    }
+                },
+
+                removeTechnician: function(id) {
+                    if(confirm('Remove this technician and their schedule?')) {
+                        appState.technicians = appState.technicians.filter(t => t.id !== id);
+                        Object.keys(appState.schedule).forEach(key => {
+                            if(key.includes(id)) delete appState.schedule[key];
+                        });
+                        this.saveData();
+                    }
+                },
+
+                openShiftModal: function(day, techId) {
+                    currentEditContext = { day, techId };
+                    const tech = appState.technicians.find(t => t.id === techId);
+                    const techName = tech ? tech.name : 'Technician';
+                    
+                    document.getElementById('modal-context').textContent = `${techName} • Day ${day}`;
+                    document.getElementById('shift-modal').classList.remove('hidden');
+                },
+
+                closeModal: function(e, modalId) {
+                    if (!e || e.target.id === modalId) {
+                        document.getElementById(modalId).classList.add('hidden');
+                    }
+                },
+
+                selectShift: function(code) {
+                    if (currentEditContext.day && currentEditContext.techId) {
+                        const key = `${currentEditContext.day}_${currentEditContext.techId}`;
+                        appState.schedule[key] = code;
+                        this.saveData();
+                    }
+                    document.getElementById('shift-modal').classList.add('hidden');
+                },
+
+                scrollToToday: function() {
+                    const today = new Date().getDate();
+                    const el = document.getElementById(`day-${today}`);
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        el.classList.add('ring-4', 'ring-blue-300');
+                        setTimeout(() => el.classList.remove('ring-4', 'ring-blue-300'), 1000);
+                    }
+                },
+
+                setupClock: function() {
+                    const update = () => {
+                        const now = new Date();
+                        document.getElementById('current-date-display').textContent = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                    };
+                    update();
+                    setInterval(update, 60000);
+                }
+            };
+
+            window.app = app;
+            window.onload = function() { app.init(); };
+
+        })();
+    </script>
+</body>
+</html>
+
+
